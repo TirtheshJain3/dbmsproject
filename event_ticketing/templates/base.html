@@ -9,36 +9,44 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --primary: #4f46e5;
-      --primary-dark: #4338ca;
-      --primary-light: #eef2ff;
-      --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-      --accent: #06b6d4;
-      --surface: #ffffff;
-      --bg: #f8fafc;
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --border: #e2e8f0;
-      --border-focus: #818cf8;
-      --success: #10b981;
-      --success-bg: #ecfdf5;
-      --success-text: #065f46;
-      --danger: #ef4444;
-      --danger-bg: #fef2f2;
-      --danger-text: #991b1b;
-      --warning: #f59e0b;
-      --warning-bg: #fffbeb;
-      --warning-text: #92400e;
-      --info: #3b82f6;
-      --info-bg: #eff6ff;
-      --info-text: #1e40af;
+      /* Terracotta Minimal Palette (60-30-10 Rule) */
+      --bg: #FAF6F2;             /* 60%: Lightest neutral for page background & whitespace */
+      --surface: #FFFFFF;        /* Crisp card surface */
+      --surface-warm: #FAF6F2;   /* Warm neutral surface */
+      --text: #2B2523;           /* 30%: Darkest neutral for text, headings & navigation */
+      --text-muted: #6B5E59;     /* Warm muted dark neutral */
+      --border: #EAD9CC;         /* Soft warm sand neutral border */
+      --border-focus: #C0643F;   /* Focus outline */
+      
+      --primary: #C0643F;        /* 10%: Single accent: Warm terracotta clay for CTAs & buttons */
+      --primary-dark: #A4502E;   /* Rich burnt clay for button hover */
+      --primary-light: #F7EFE9;  /* Light clay tint */
+      --primary-gradient: linear-gradient(135deg, #C0643F 0%, #D87750 100%);
+      
+      --sand: #EAD9CC;           /* Warm sand accent */
+      --espresso: #2B2523;       /* Deep espresso */
+      
+      /* Status Colors (Harmonized with warm earthy neutrals) */
+      --success: #2E7D5B;
+      --success-bg: #EDF7F1;
+      --success-text: #1B583E;
+      --danger: #B83A3A;
+      --danger-bg: #FDF1F1;
+      --danger-text: #8E2323;
+      --warning: #C07D2B;
+      --warning-bg: #FCF5EB;
+      --warning-text: #885314;
+      --info: #3D6B8C;
+      --info-bg: #EEF5F9;
+      --info-text: #234E6C;
+      
       --radius: 12px;
       --radius-sm: 8px;
       --radius-full: 9999px;
-      --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-      --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.08);
-      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
+      --shadow-xs: 0 1px 2px 0 rgba(43, 37, 35, 0.04);
+      --shadow-sm: 0 2px 4px 0 rgba(43, 37, 35, 0.06), 0 1px 2px -1px rgba(43, 37, 35, 0.06);
+      --shadow-md: 0 6px 16px -2px rgba(43, 37, 35, 0.08), 0 2px 6px -2px rgba(43, 37, 35, 0.05);
+      --shadow-lg: 0 14px 28px -4px rgba(43, 37, 35, 0.12), 0 4px 10px -2px rgba(43, 37, 35, 0.06);
       --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     }
     * { box-sizing: border-box; }
@@ -55,12 +63,12 @@
       vertical-align: middle;
       flex-shrink: 0;
     }
-    /* Navbar */
+    /* Navbar (30% structural weight) */
     header {
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(255, 255, 255, 0.96);
+      background: rgba(250, 246, 242, 0.96);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       box-shadow: var(--shadow-xs);
@@ -68,7 +76,7 @@
     .nav-container {
       max-width: 1200px;
       margin: 0 auto;
-      padding: 12px 24px;
+      padding: 14px 24px;
       display: flex;
       gap: 12px;
       align-items: center;
@@ -85,20 +93,21 @@
       width: 36px;
       height: 36px;
       border-radius: 10px;
-      background: var(--primary-gradient);
+      background: var(--primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
-      box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+      color: #FAF6F2;
+      box-shadow: 0 3px 8px rgba(192, 100, 63, 0.35);
     }
     .brand-title {
       font-size: 20px;
       font-weight: 800;
-      background: var(--primary-gradient);
-      -webkit-background-clip: text;
-      color: transparent;
+      color: var(--text);
       letter-spacing: -0.02em;
+    }
+    .brand-title span {
+      color: var(--primary);
     }
     .brand-sub {
       font-size: 11px;
@@ -106,8 +115,9 @@
       color: var(--primary);
       padding: 2px 7px;
       border-radius: var(--radius-full);
-      font-weight: 600;
+      font-weight: 700;
       margin-left: 6px;
+      border: 1px solid rgba(192, 100, 63, 0.2);
     }
     .nav-links {
       display: flex;
@@ -119,7 +129,7 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      color: var(--text-muted);
+      color: var(--text);
       text-decoration: none;
       font-size: 14px;
       font-weight: 600;
@@ -140,20 +150,21 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: #f1f5f9;
+      background: #FFFFFF;
       border: 1px solid var(--border);
       padding: 5px 12px 5px 8px;
       border-radius: var(--radius-full);
       font-size: 13px;
       font-weight: 600;
       color: var(--text);
+      box-shadow: var(--shadow-xs);
     }
     .user-avatar {
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: var(--primary);
-      color: #fff;
+      background: var(--text);
+      color: #FAF6F2;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -168,9 +179,9 @@
       border-radius: var(--radius-full);
       letter-spacing: 0.04em;
     }
-    .role-admin { background: #fae8ff; color: #86198f; border: 1px solid #f0abfc; }
-    .role-organizer { background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; }
-    .role-customer { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .role-admin { background: #2B2523; color: #FAF6F2; }
+    .role-organizer { background: #C0643F; color: #FAF6F2; }
+    .role-customer { background: #EAD9CC; color: #2B2523; }
     
     /* Layout */
     main {
@@ -198,12 +209,12 @@
     .msg.ok {
       background: var(--success-bg);
       color: var(--success-text);
-      border: 1px solid #a7f3d0;
+      border: 1px solid #B6E0CA;
     }
     .msg.error {
       background: var(--danger-bg);
       color: var(--danger-text);
-      border: 1px solid #fecaca;
+      border: 1px solid #F5C2C2;
     }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-4px); }
@@ -227,7 +238,7 @@
       color: var(--text);
     }
     
-    /* Buttons */
+    /* Buttons (10% CTA Terracotta rule) */
     .btn {
       display: inline-flex;
       align-items: center;
@@ -235,46 +246,46 @@
       gap: 8px;
       font-family: inherit;
       font-size: 14px;
-      font-weight: 600;
-      padding: 9px 18px;
+      font-weight: 700;
+      padding: 10px 20px;
       border-radius: var(--radius-sm);
       border: 1px solid transparent;
       cursor: pointer;
       text-decoration: none;
       transition: var(--transition);
-      background: var(--primary-gradient);
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+      background: var(--primary);
+      color: #FAF6F2;
+      box-shadow: 0 3px 8px rgba(192, 100, 63, 0.28);
     }
     .btn:hover {
-      opacity: 0.95;
+      background: var(--primary-dark);
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
-      color: #ffffff;
+      box-shadow: 0 5px 14px rgba(192, 100, 63, 0.38);
+      color: #FAF6F2;
     }
     .btn-secondary {
-      background: #ffffff;
+      background: #FAF6F2;
       color: var(--text);
-      border-color: var(--border);
+      border: 1px solid var(--border);
       box-shadow: var(--shadow-xs);
     }
     .btn-secondary:hover {
-      background: #f8fafc;
-      color: var(--primary);
-      border-color: var(--border-focus);
+      background: #EAD9CC;
+      color: var(--text);
+      border-color: #D4BEAF;
       box-shadow: var(--shadow-sm);
     }
     .btn-danger {
       background: var(--danger);
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.25);
+      color: #FAF6F2;
+      box-shadow: 0 2px 6px rgba(184, 58, 58, 0.25);
     }
     .btn-danger:hover {
-      background: #dc2626;
-      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+      background: #9B2E2E;
+      box-shadow: 0 4px 12px rgba(184, 58, 58, 0.35);
     }
     .btn-sm {
-      padding: 5px 12px;
+      padding: 6px 14px;
       font-size: 13px;
       border-radius: 6px;
     }
@@ -294,22 +305,22 @@
       font-family: inherit;
       font-size: 14px;
       color: var(--text);
-      background: #ffffff;
+      background: #FFFFFF;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 10px 14px;
+      padding: 11px 14px;
       outline: none;
       transition: var(--transition);
       width: 100%;
     }
     input:focus, select:focus, textarea:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(192, 100, 63, 0.15);
     }
     label {
       display: block;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--text);
       margin-bottom: 6px;
     }
@@ -328,32 +339,32 @@
     .badge.confirmed, .badge.success, .badge.upcoming {
       background: var(--success-bg);
       color: var(--success-text);
-      border: 1px solid #a7f3d0;
+      border: 1px solid #B6E0CA;
     }
     .badge.cancelled, .badge.failed {
       background: var(--danger-bg);
       color: var(--danger-text);
-      border: 1px solid #fecaca;
+      border: 1px solid #F5C2C2;
     }
     .badge.refunded, .badge.pending {
       background: var(--warning-bg);
       color: var(--warning-text);
-      border: 1px solid #fde68a;
+      border: 1px solid #F5DCB7;
     }
     .badge.completed {
-      background: #f1f5f9;
-      color: #475569;
-      border: 1px solid #cbd5e1;
+      background: #EAD9CC;
+      color: #2B2523;
+      border: 1px solid #D4BEAF;
     }
     .badge.ongoing {
       background: var(--info-bg);
       color: var(--info-text);
-      border: 1px solid #bfdbfe;
+      border: 1px solid #C4DDEE;
     }
     
     /* Tables */
     .table-wrap {
-      background: #ffffff;
+      background: #FFFFFF;
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow-x: auto;
@@ -365,14 +376,14 @@
       text-align: left;
     }
     th {
-      background: #f8fafc;
-      color: var(--text-muted);
+      background: #FAF6F2;
+      color: var(--text);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
+      padding: 13px 16px;
+      border-bottom: 2px solid var(--border);
     }
     td {
       padding: 14px 16px;
@@ -384,7 +395,7 @@
       border-bottom: 0;
     }
     tr:hover td {
-      background: #fcfcfd;
+      background: #FAF6F2;
     }
 
     /* Grids */
@@ -412,7 +423,7 @@
       color: var(--text-muted);
       font-size: 13px;
       border-top: 1px solid var(--border);
-      background: #ffffff;
+      background: #FFFFFF;
     }
     .footer-content {
       display: flex;
@@ -435,7 +446,7 @@
       <a class="brand-wrap" href="/">
         <div class="brand-logo">{{ icon('ticket', 20) }}</div>
         <div>
-          <span class="brand-title">EventHub</span>
+          <span class="brand-title">Event<span>Hub</span></span>
           <span class="brand-sub">DBMS Project</span>
         </div>
       </a>
@@ -495,8 +506,8 @@
   <footer>
     <div class="footer-content">
       <b>EventHub Ticketing System</b> &middot;
-      <span>MySQL (Relational / Triggers / Stored Procedures)</span> &middot;
-      <span>MongoDB (Unstructured / Logs / Reviews)</span> &middot;
+      <span>Terracotta Minimal Edition</span> &middot;
+      <span>MySQL + MongoDB</span> &middot;
       <span>Flask Backend</span>
     </div>
   </footer>

@@ -1,33 +1,153 @@
 {% extends "base.html" %}{% block c %}
-<div class="card" style="max-width: 440px; margin: 30px auto; padding: 32px 28px;">
+<style>
+  .reg-card {
+    max-width: 480px;
+    margin: 30px auto;
+    padding: 36px 32px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+  }
+  .constraint-box {
+    background: #FAF6F2;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-bottom: 22px;
+  }
+  .constraint-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text);
+    margin-bottom: 8px;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .constraint-list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .form-group {
+    margin-bottom: 18px;
+    position: relative;
+  }
+  .input-hint {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 5px;
+  }
+  .input-hint.active {
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .form-control:valid {
+    border-color: #2E7D5B;
+  }
+  .form-control:focus {
+    border-color: var(--primary);
+  }
+</style>
+
+<div class="reg-card">
   <div style="text-align: center; margin-bottom: 24px;">
     <div class="brand-logo" style="margin: 0 auto 12px; width: 44px; height: 44px;">
       {{ icon('user-plus', 22) }}
     </div>
-    <h1 style="font-size: 24px; font-weight: 800; margin: 0;">Customer Registration</h1>
-    <p class="text-muted" style="margin: 4px 0 0; font-size: 13px;">Create an account to book events and get digital passes</p>
+    <h1 style="font-size: 24px; font-weight: 800; margin: 0; color: var(--text);">Customer Registration</h1>
+    <p class="text-muted" style="margin: 6px 0 0; font-size: 14px;">Create your account to book event tickets and receive digital passes.</p>
   </div>
 
-  <form method="post" style="display: flex; flex-direction: column; gap: 14px;">
-    <div>
-      <label>Full Name</label>
-      <input name="name" placeholder="e.g. Tushar Kulkarni" required autofocus>
+  <div class="constraint-box">
+    <div class="constraint-title">
+      {{ icon('shield', 14) }} Registration Requirements
     </div>
-    <div>
-      <label>Email Address</label>
-      <input name="email" type="email" placeholder="e.g. tushar@example.com" required>
+    <ul class="constraint-list">
+      <li><b>Full Name:</b> At least 2 characters (letters &amp; spaces only)</li>
+      <li><b>Email Address:</b> Must contain <b>'@'</b> with valid domain (e.g. <code>user@gmail.com</code>)</li>
+      <li><b>Mobile Number:</b> Must be <b>exactly 10 digits</b> (numeric only)</li>
+    </ul>
+  </div>
+
+  <form method="post" id="regForm" novalidate onsubmit="return validateForm(event)">
+    <div class="form-group">
+      <label for="name">Full Name <span style="color: var(--primary);">*</span></label>
+      <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Sneha Patil" required minlength="2" autofocus>
+      <div class="input-hint" id="nameHint">Letters and spaces only, min 2 characters.</div>
     </div>
-    <div>
-      <label>Phone Number (Optional)</label>
-      <input name="phone" placeholder="e.g. +91 98765 43210">
+
+    <div class="form-group">
+      <label for="email">Email Address <span style="color: var(--primary);">*</span></label>
+      <input type="email" id="email" name="email" class="form-control" placeholder="e.g. sneha@gmail.com" required>
+      <div class="input-hint" id="emailHint">Must include '@' symbol (e.g. name@gmail.com).</div>
     </div>
-    <button class="btn" type="submit" style="height: 44px; margin-top: 8px;">
-      {{ icon('user-plus', 16) }} Create Customer Account
+
+    <div class="form-group">
+      <label for="phone">Mobile Number (10 Digits) <span style="color: var(--primary);">*</span></label>
+      <input type="tel" id="phone" name="phone" class="form-control" placeholder="e.g. 9876543210" required maxlength="10" inputmode="numeric">
+      <div class="input-hint">
+        <span>10 digits, no country code or spaces.</span>
+        <span id="phoneCounter" style="font-weight: 700; color: var(--primary);">0/10</span>
+      </div>
+    </div>
+
+    <button class="btn" type="submit" style="width: 100%; height: 46px; font-size: 15px; margin-top: 10px;">
+      {{ icon('user-plus', 16) }} Register Customer Account
     </button>
   </form>
 
   <p class="text-muted" style="text-align: center; font-size: 13px; margin: 24px 0 0;">
-    Already registered? <a href="/login" style="color: var(--primary); font-weight: 600;">Sign in here</a>
+    Already have an account? <a href="/login" style="color: var(--primary); font-weight: 700; text-decoration: none;">Sign in here &rarr;</a>
   </p>
 </div>
+
+<script>
+const phoneInput = document.getElementById('phone');
+const phoneCounter = document.getElementById('phoneCounter');
+
+phoneInput.addEventListener('input', (e) => {
+  // Enforce numeric digits only
+  phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+  const len = phoneInput.value.length;
+  phoneCounter.textContent = `${len}/10`;
+  phoneCounter.style.color = len === 10 ? 'var(--success)' : 'var(--primary)';
+});
+
+function validateForm(e) {
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const phone = phoneInput.value.trim();
+  
+  if (name.length < 2 || !/^[a-zA-Z\s\.'-]+$/.test(name)) {
+    alert('Please enter a valid full name (letters and spaces only, at least 2 characters).');
+    document.getElementById('name').focus();
+    e.preventDefault();
+    return false;
+  }
+
+  if (!email.includes('@') || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    alert("Please enter a valid email address containing '@' (e.g. name@gmail.com).");
+    document.getElementById('email').focus();
+    e.preventDefault();
+    return false;
+  }
+
+  if (phone.length !== 10 || !/^\d{10}$/.test(phone)) {
+    alert('Mobile number must consist of exactly 10 digits (e.g. 9876543210).');
+    phoneInput.focus();
+    e.preventDefault();
+    return false;
+  }
+
+  return true;
+}
+</script>
 {% endblock %}
