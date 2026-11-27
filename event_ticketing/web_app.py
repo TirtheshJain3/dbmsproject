@@ -54,21 +54,43 @@ def render_stars(rating, max_stars=5):
     return Markup(f'<span class="stars-wrap" title="{r}/5">{html}</span>')
 
 
-def sql_all(q, p=()):
-    c = mysql.connector.connect(**CFG)
-    cur = c.cursor(dictionary=True)
-    cur.execute(q, p)
-    rows = cur.fetchall()
-    cur.close(); c.close()
-    return rows
+# ---------- Database Adapter (Real MySQL/Mongo with Serverless Fallback) ----------
+def check_mysql_health():
+    try:
+        c = mysql.connector.connect(**CFG, connection_timeout=2)
+        c.close()
+        return True
+    except Exception:
+        return False
 
+MYSQL_AVAILABLE = check_mysql_health()
 
-def sql_exec(q, p=()):
-    c = mysql.connector.connect(**CFG)
-    cur = c.cursor()
-    cur.execute(q, p)
-    c.commit()
-    cur.close(); c.close()
+if not MYSQL_AVAILABLE:
+    try:
+        from serverless_db import serverless_sql_all, serverless_sql_exec, MockMongo
+        sql_all = serverless_sql_all
+        sql_exec = serverless_sql_exec
+        mongo = MockMongo()
+    except ImportError:
+        from event_ticketing.serverless_db import serverless_sql_all, serverless_sql_exec, MockMongo
+        sql_all = serverless_sql_all
+        sql_exec = serverless_sql_exec
+        mongo = MockMongo()
+else:
+    def sql_all(q, p=()):
+        c = mysql.connector.connect(**CFG)
+        cur = c.cursor(dictionary=True)
+        cur.execute(q, p)
+        rows = cur.fetchall()
+        cur.close(); c.close()
+        return rows
+
+    def sql_exec(q, p=()):
+        c = mysql.connector.connect(**CFG)
+        cur = c.cursor()
+        cur.execute(q, p)
+        c.commit()
+        cur.close(); c.close()
 
 
 def current_role():
@@ -180,12 +202,17 @@ def register():
         elif sql_all("SELECT 1 FROM users WHERE email = %s", (email,)):
             flash("This email is already registered. Please login.", "error")
         else:
-            c = mysql.connector.connect(**CFG)
-            cur = c.cursor()
-            cur.execute("INSERT INTO users (name, email, phone, role) VALUES (%s, %s, %s, 'customer')", (name, email, phone))
-            c.commit()
-            uid = cur.lastrowid
-            cur.close(); c.close()
+            if MYSQL_AVAILABLE:
+                c = mysql.connector.connect(**CFG)
+                cur = c.cursor()
+                cur.execute("INSERT INTO users (name, email, phone, role) VALUES (%s, %s, %s, 'customer')", (name, email, phone))
+                c.commit()
+                uid = cur.lastrowid
+                cur.close(); c.close()
+            else:
+                sql_exec("INSERT INTO users (name, email, phone, role) VALUES (%s, %s, %s, 'customer')", (name, email, phone))
+                last_u = sql_all("SELECT user_id FROM users ORDER BY user_id DESC LIMIT 1")
+                uid = last_u[0]["user_id"]
             session["uid"] = uid
             log(uid, "REGISTERED")
             flash(f"Account created. Welcome, {name}!", "ok")
@@ -216,27 +243,47 @@ def book():
         return redirect(url_for("event", eid=eid))
     tid, qty, method = int(request.form["ticket_type_id"]), int(request.form["qty"]), request.form["method"]
     nxt = url_for("event", eid=eid)
-    c = mysql.connector.connect(**CFG)
-    cur = c.cursor()
-    try:
-        cur.callproc("book_ticket", (uid, tid, qty, method))   # stored procedure + transaction
-        bid = None
-        for r in cur.stored_results():
-            row = r.fetchone()
-            bid = row[0] if row else bid
-        c.commit()
-        sql_exec("UPDATE payments SET payment_status='pending' WHERE booking_id = %s", (bid,))
-        flash("Seats reserved! Complete the payment to get your ticket.", "ok")
-        nxt = url_for("pay", bid=bid)
-        log(uid, "BOOKING_CREATED", booking_id=bid, event_id=eid)
-        mongo.notifications.insert_one({"user_id": uid, "message": f"Your booking #{bid} is confirmed",
-                                        "type": "booking", "read": False, "created_at": datetime.utcnow()})
-    except mysql.connector.Error as e:
-        c.rollback()
-        flash(f"Booking failed: {e.msg}", "error")
-        log(uid, "BOOKING_FAILED", ticket_type_id=tid, reason=e.msg)
-    finally:
-        cur.close(); c.close()
+    if MYSQL_AVAILABLE:
+        c = mysql.connector.connect(**CFG)
+        cur = c.cursor()
+        try:
+            cur.callproc("book_ticket", (uid, tid, qty, method))   # stored procedure + transaction
+            bid = None
+            for r in cur.stored_results():
+                row = r.fetchone()
+                bid = row[0] if row else bid
+            c.commit()
+            sql_exec("UPDATE payments SET payment_status='pending' WHERE booking_id = %s", (bid,))
+            flash("Seats reserved! Complete the payment to get your ticket.", "ok")
+            nxt = url_for("pay", bid=bid)
+            log(uid, "BOOKING_CREATED", booking_id=bid, event_id=eid)
+            mongo.notifications.insert_one({"user_id": uid, "message": f"Your booking #{bid} is confirmed",
+                                            "type": "booking", "read": False, "created_at": datetime.utcnow()})
+        except mysql.connector.Error as e:
+            c.rollback()
+            flash(f"Booking failed: {e.msg}", "error")
+            log(uid, "BOOKING_FAILED", ticket_type_id=tid, reason=e.msg)
+        finally:
+            cur.close(); c.close()
+    else:
+        try:
+            t = sql_all("SELECT available_qty, price FROM ticket_types WHERE ticket_type_id = %s", (tid,))
+            if not t or t[0]["available_qty"] < qty:
+                flash("Booking failed: Not enough seats available.", "error")
+            else:
+                total = t[0]["price"] * qty
+                sql_exec("UPDATE ticket_types SET available_qty = available_qty - %s WHERE ticket_type_id = %s", (qty, tid))
+                sql_exec("INSERT INTO bookings (user_id, ticket_type_id, quantity, total_amount, status) VALUES (%s, %s, %s, %s, 'confirmed')", (uid, tid, qty, total))
+                last_b = sql_all("SELECT booking_id FROM bookings ORDER BY booking_id DESC LIMIT 1")
+                bid = last_b[0]["booking_id"] if last_b else 1
+                sql_exec("INSERT INTO payments (booking_id, amount, method, payment_status) VALUES (%s, %s, %s, 'pending')", (bid, total, method))
+                flash("Seats reserved! Complete the payment to get your ticket.", "ok")
+                nxt = url_for("pay", bid=bid)
+                log(uid, "BOOKING_CREATED", booking_id=bid, event_id=eid)
+                mongo.notifications.insert_one({"user_id": uid, "message": f"Your booking #{bid} is confirmed",
+                                                "type": "booking", "read": False, "created_at": datetime.utcnow()})
+        except Exception as e:
+            flash(f"Booking failed: {e}", "error")
     return redirect(nxt)
 
 
@@ -351,24 +398,39 @@ def create_event():
     if not staff_only():
         return redirect(url_for("login"))
     f = request.form
-    c = mysql.connector.connect(**CFG)
-    cur = c.cursor()
-    try:
-        cur.execute("INSERT INTO events (title, category, event_date, venue_id, organizer_id, status) VALUES (%s,%s,%s,%s,%s,'upcoming')",
-                    (f["title"], f["category"], f["event_date"].replace("T", " "), int(f["venue_id"]), session["uid"]))
-        eid = cur.lastrowid
-        for i in (1, 2):
-            if f.get(f"tname{i}", "").strip():
-                qty = int(f[f"tqty{i}"])
-                cur.execute("INSERT INTO ticket_types (event_id, type_name, price, total_qty, available_qty) VALUES (%s,%s,%s,%s,%s)",
-                            (eid, f[f"tname{i}"].strip(), float(f[f"tprice{i}"]), qty, qty))
-        c.commit()
-    except (mysql.connector.Error, ValueError, KeyError) as e:
-        c.rollback()
-        flash(f"Could not create event: {e}", "error")
-        return redirect(url_for("manage"))
-    finally:
-        cur.close(); c.close()
+    if MYSQL_AVAILABLE:
+        c = mysql.connector.connect(**CFG)
+        cur = c.cursor()
+        try:
+            cur.execute("INSERT INTO events (title, category, event_date, venue_id, organizer_id, status) VALUES (%s,%s,%s,%s,%s,'upcoming')",
+                        (f["title"], f["category"], f["event_date"].replace("T", " "), int(f["venue_id"]), session["uid"]))
+            eid = cur.lastrowid
+            for i in (1, 2):
+                if f.get(f"tname{i}", "").strip():
+                    qty = int(f[f"tqty{i}"])
+                    cur.execute("INSERT INTO ticket_types (event_id, type_name, price, total_qty, available_qty) VALUES (%s,%s,%s,%s,%s)",
+                                (eid, f[f"tname{i}"].strip(), float(f[f"tprice{i}"]), qty, qty))
+            c.commit()
+        except (mysql.connector.Error, ValueError, KeyError) as e:
+            c.rollback()
+            flash(f"Could not create event: {e}", "error")
+            return redirect(url_for("manage"))
+        finally:
+            cur.close(); c.close()
+    else:
+        try:
+            sql_exec("INSERT INTO events (title, category, event_date, venue_id, organizer_id, status) VALUES (%s,%s,%s,%s,%s,'upcoming')",
+                     (f["title"], f["category"], f["event_date"].replace("T", " "), int(f["venue_id"]), session["uid"]))
+            last_e = sql_all("SELECT event_id FROM events ORDER BY event_id DESC LIMIT 1")
+            eid = last_e[0]["event_id"] if last_e else 1
+            for i in (1, 2):
+                if f.get(f"tname{i}", "").strip():
+                    qty = int(f[f"tqty{i}"])
+                    sql_exec("INSERT INTO ticket_types (event_id, type_name, price, total_qty, available_qty) VALUES (%s,%s,%s,%s,%s)",
+                             (eid, f[f"tname{i}"].strip(), float(f[f"tprice{i}"]), qty, qty))
+        except Exception as e:
+            flash(f"Could not create event: {e}", "error")
+            return redirect(url_for("manage"))
     mongo.event_details.insert_one({"event_id": eid, "description": f["description"],
         "tags": [t.strip() for t in f["tags"].split(",") if t.strip()], "speakers": [], "schedule": [], "images": []})
     log(session["uid"], "EVENT_CREATED", event_id=eid)
@@ -446,17 +508,28 @@ def bookings():
 @app.route("/cancel/<int:bid>", methods=["POST"])
 def cancel(bid):
     uid = session.get("uid")
-    c = mysql.connector.connect(**CFG)
-    cur = c.cursor()
-    cur.execute("UPDATE bookings SET status='cancelled' WHERE booking_id=%s AND user_id=%s AND status='confirmed'", (bid, uid))
-    if cur.rowcount:
-        cur.execute("UPDATE payments SET payment_status = CASE WHEN payment_status='pending' THEN 'failed' ELSE 'refunded' END WHERE booking_id=%s", (bid,))
-        c.commit()
-        log(uid, "BOOKING_CANCELLED", booking_id=bid)
-        mongo.notifications.insert_one({"user_id": uid, "message": f"Refund for booking #{bid} processed",
-                                        "type": "refund", "read": False, "created_at": datetime.utcnow()})
-        flash("Booking cancelled. Tickets returned to stock (trigger) and payment refunded.", "ok")
-    cur.close(); c.close()
+    if MYSQL_AVAILABLE:
+        c = mysql.connector.connect(**CFG)
+        cur = c.cursor()
+        cur.execute("UPDATE bookings SET status='cancelled' WHERE booking_id=%s AND user_id=%s AND status='confirmed'", (bid, uid))
+        if cur.rowcount:
+            cur.execute("UPDATE payments SET payment_status = CASE WHEN payment_status='pending' THEN 'failed' ELSE 'refunded' END WHERE booking_id=%s", (bid,))
+            c.commit()
+            log(uid, "BOOKING_CANCELLED", booking_id=bid)
+            mongo.notifications.insert_one({"user_id": uid, "message": f"Refund for booking #{bid} processed",
+                                            "type": "refund", "read": False, "created_at": datetime.utcnow()})
+            flash("Booking cancelled. Tickets returned to stock (trigger) and payment refunded.", "ok")
+        cur.close(); c.close()
+    else:
+        b_info = sql_all("SELECT ticket_type_id, quantity FROM bookings WHERE booking_id=%s AND user_id=%s AND status='confirmed'", (bid, uid))
+        if b_info:
+            sql_exec("UPDATE bookings SET status='cancelled' WHERE booking_id=%s", (bid,))
+            sql_exec("UPDATE payments SET payment_status='refunded' WHERE booking_id=%s", (bid,))
+            sql_exec("UPDATE ticket_types SET available_qty = available_qty + %s WHERE ticket_type_id = %s", (b_info[0]["quantity"], b_info[0]["ticket_type_id"]))
+            log(uid, "BOOKING_CANCELLED", booking_id=bid)
+            mongo.notifications.insert_one({"user_id": uid, "message": f"Refund for booking #{bid} processed",
+                                            "type": "refund", "read": False, "created_at": datetime.utcnow()})
+            flash("Booking cancelled. Tickets returned to stock and payment refunded.", "ok")
     return redirect(url_for("bookings"))
 
 
