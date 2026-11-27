@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% block c %}
+<div class="card" style="max-width: 440px; margin: 30px auto; padding: 32px 28px;">
+  <div style="text-align: center; margin-bottom: 24px;">
+    <div class="brand-logo" style="margin: 0 auto 12px; width: 44px; height: 44px;">
+      {{ icon('login', 22) }}
+    </div>
+    <h1 style="font-size: 24px; font-weight: 800; margin: 0;">Account Login</h1>
+    <p class="text-muted" style="margin: 4px 0 0; font-size: 13px;">Sign in to manage events or access your bookings</p>
+  </div>
+
+  <form method="post" style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px;">
+    <div>
+      <label>Email Address</label>
+      <input name="email" type="email" placeholder="e.g. rahul@example.com" required autofocus>
+    </div>
+    <button class="btn" type="submit" style="height: 44px;">
+      {{ icon('login', 16) }} Sign In
+    </button>
+  </form>
+
+  <div style="border-top: 1px solid var(--border); padding-top: 20px;">
+    <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; text-align: center;">
+      1-Click Quick Demo Sign-In
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <form method="post">
+        <input type="hidden" name="email" value="rahul@example.com">
+        <button class="btn btn-secondary btn-sm" style="width: 100%; justify-content: space-between;" type="submit">
+          <span><b>Admin:</b> Rahul Sharma</span>
+          <span class="role-badge role-admin">admin</span>
+        </button>
+      </form>
+      <form method="post">
+        <input type="hidden" name="email" value="priya@example.com">
+        <button class="btn btn-secondary btn-sm" style="width: 100%; justify-content: space-between;" type="submit">
+          <span><b>Organizer:</b> Priya Deshmukh</span>
+          <span class="role-badge role-organizer">organizer</span>
+        </button>
+      </form>
+      <form method="post">
+        <input type="hidden" name="email" value="sneha@example.com">
+        <button class="btn btn-secondary btn-sm" style="width: 100%; justify-content: space-between;" type="submit">
+          <span><b>Customer:</b> Sneha Patil</span>
+          <span class="role-badge role-customer">customer</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <p class="text-muted" style="text-align: center; font-size: 13px; margin: 24px 0 0;">
+    Don't have an account yet? <a href="/register" style="color: var(--primary); font-weight: 600;">Register here</a>
+  </p>
+</div>
+{% endblock %}

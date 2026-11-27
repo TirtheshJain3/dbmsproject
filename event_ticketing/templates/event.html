@@ -1,0 +1,225 @@
+{% extends "base.html" %}{% block c %}
+<div style="margin-bottom: 18px;">
+  <a class="btn btn-secondary btn-sm" href="/">&larr; Back to Events</a>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+    <div>
+      <span class="badge" style="background: var(--primary-light); color: var(--primary); margin-bottom: 8px;">
+        {{ cat_icon(e.category, 14) }} {{ e.category }}
+      </span>
+      <h1 style="margin: 4px 0 10px; font-size: 28px; font-weight: 800;">{{ e.title }}</h1>
+      <div class="text-muted" style="font-size: 14px; display: flex; flex-wrap: wrap; gap: 16px;">
+        <span>{{ icon('clock', 15) }} {{ e.event_date.strftime('%d %b %Y, %I:%M %p') }}</span>
+        <span>{{ icon('map-pin', 15) }} {{ e.venue_name }}, {{ e.city }} (Capacity: {{ e.capacity }})</span>
+        <span>{{ icon('user', 15) }} Organizer: <b>{{ e.organizer }}</b></span>
+      </div>
+    </div>
+    <div>
+      <span class="badge {{ e.status }}" style="font-size: 13px; padding: 6px 14px;">{{ e.status }}</span>
+    </div>
+  </div>
+
+  <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+
+  <div style="font-size: 15px; line-height: 1.7; color: #334155; margin-bottom: 20px;">
+    {{ d.description or 'No detailed description provided for this event.' }}
+  </div>
+
+  <div style="margin-bottom: 18px;">
+    {% for t in d.tags %}
+      <span class="badge" style="background: #f1f5f9; color: #475569; margin-right: 4px;">{{ t }}</span>
+    {% endfor %}
+  </div>
+
+  {% if d.speakers %}
+    <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 16px;">
+      <b style="display: block; margin-bottom: 8px; font-size: 14px;">Keynote Speakers:</b>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        {% for s in d.speakers %}
+          <div style="background: #ffffff; border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; font-size: 13px;">
+            <b>{{ s.name }}</b> <span class="text-muted">&middot; {{ s.topic }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if d.schedule %}
+    <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 16px;">
+      <b style="display: block; margin-bottom: 8px; font-size: 14px;">Event Schedule:</b>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        {% for s in d.schedule %}
+          <div style="font-size: 13px;">
+            <span style="font-weight: 700; color: var(--primary); min-width: 80px; display: inline-block;">{{ s.time }}</span>
+            <span>{{ s.session }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if rating %}
+    <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px;">
+      {{ stars(rating[0]) }}
+      <b>{{ rating[0] }}/5</b>
+      <span class="text-muted">from {{ rating[1] }} reviews</span>
+    </div>
+  {% endif %}
+</div>
+
+{% if me and me.role != 'customer' %}
+  <div class="card" style="margin-bottom: 24px; border-left: 4px solid var(--primary);">
+    <h2 style="font-size: 18px; margin-bottom: 6px;">Staff Administration View</h2>
+    <p class="text-muted" style="margin-top: 0; font-size: 13px;">Ticket inventory and reservation telemetry for organizers and administrators.</p>
+    
+    <div class="table-wrap" style="margin-bottom: 16px;">
+      <table>
+        <thead>
+          <tr><th>Ticket Tier</th><th>Price</th><th>Availability</th></tr>
+        </thead>
+        <tbody>
+          {% for t in tickets %}
+            <tr>
+              <td><b>{{ t.type_name }}</b></td>
+              <td>Rs. {{ t.price }}</td>
+              <td>
+                <span class="badge {{ 'confirmed' if t.available_qty > 0 else 'cancelled' }}">
+                  {{ t.available_qty }} / {{ t.total_qty }} available
+                </span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+      <a class="btn btn-secondary btn-sm" href="/manage">{{ icon('calendar', 14) }} Manage All Events</a>
+      <a class="btn btn-sm" href="/event/{{ e.event_id }}/attendees">{{ icon('users', 14) }} View Attendees List</a>
+    </div>
+  </div>
+{% endif %}
+
+{% if (not me or me.role == 'customer') and e.status in ['upcoming', 'ongoing'] %}
+  <div class="card" style="margin-bottom: 24px;">
+    <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+      {{ icon('ticket', 20) }} <span>Select Tickets &amp; Book</span>
+    </h2>
+
+    <div class="table-wrap" style="margin-bottom: 20px;">
+      <table>
+        <thead>
+          <tr><th>Ticket Type</th><th>Price</th><th>Available Seats</th></tr>
+        </thead>
+        <tbody>
+          {% for t in tickets %}
+            <tr>
+              <td><b>{{ t.type_name }}</b></td>
+              <td style="font-weight: 700; color: var(--primary);">Rs. {{ t.price }}</td>
+              <td>
+                {% if t.available_qty > 0 %}
+                  <span class="badge confirmed">{{ t.available_qty }} seats left</span>
+                {% else %}
+                  <span class="badge cancelled">Sold Out</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <form method="post" action="/book" style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 20px;">
+      <input type="hidden" name="event_id" value="{{ e.event_id }}">
+      
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px;">
+        <div>
+          <label>Select Ticket Tier</label>
+          <select name="ticket_type_id">
+            {% for t in tickets %}
+              <option value="{{ t.ticket_type_id }}" {{ 'disabled' if t.available_qty == 0 }}>
+                {{ t.type_name }} - Rs. {{ t.price }} {{ '(Sold Out)' if t.available_qty == 0 else '' }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label>Quantity</label>
+          <input type="number" name="qty" value="1" min="1" max="10">
+        </div>
+
+        <div>
+          <label>Payment Method</label>
+          <select name="method">
+            <option value="UPI">UPI (QR Code)</option>
+            <option value="card">Credit / Debit Card</option>
+            <option value="netbanking">Net Banking</option>
+            <option value="cash">Cash at Venue</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn" type="submit" style="width: 100%; height: 44px;">
+        {{ icon('ticket', 18) }} Proceed to Reserve Seats
+      </button>
+    </form>
+  </div>
+{% elif not me or me.role == 'customer' %}
+  <div class="card" style="margin-bottom: 24px; text-align: center; padding: 32px 20px;">
+    {{ icon('x-circle', 36) }}
+    <h3 style="margin: 10px 0 4px;">Ticket Booking Closed</h3>
+    <p class="text-muted" style="margin: 0;">This event is currently {{ e.status }}, so new reservations are not available.</p>
+  </div>
+{% endif %}
+
+<div class="card">
+  <h2 style="font-size: 20px; font-weight: 800; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+    {{ icon('star', 20) }} <span>Attendee Reviews</span>
+  </h2>
+
+  <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;">
+    {% for r in reviews %}
+      <div style="border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+          {{ stars(r.rating) }}
+          <b>{{ names.get(r.user_id, 'Verified Customer') }}</b>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #334155;">{{ r.comment }}</p>
+      </div>
+    {% else %}
+      <p class="text-muted">No reviews yet for this event. Be the first to share your experience!</p>
+    {% endfor %}
+  </div>
+
+  {% if not me or me.role == 'customer' %}
+    <form method="post" action="/review" style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px;">
+      <input type="hidden" name="event_id" value="{{ e.event_id }}">
+      <h4 style="margin: 0 0 12px; font-size: 15px;">Add Your Review (Stored in MongoDB)</h4>
+      
+      <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <div style="width: 130px;">
+          <label>Rating</label>
+          <select name="rating">
+            <option value="5">5 Stars</option>
+            <option value="4">4 Stars</option>
+            <option value="3">3 Stars</option>
+            <option value="2">2 Stars</option>
+            <option value="1">1 Star</option>
+          </select>
+        </div>
+        <div style="flex: 1; min-width: 240px;">
+          <label>Your Comment</label>
+          <input name="comment" placeholder="Write feedback about the event or venue..." required>
+        </div>
+      </div>
+      
+      <button class="btn btn-secondary btn-sm" type="submit" style="margin-top: 12px;">
+        Post Review
+      </button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

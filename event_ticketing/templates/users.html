@@ -1,0 +1,87 @@
+{% extends "base.html" %}{% block c %}
+<div style="margin-bottom: 20px;">
+  <h1 style="font-size: 26px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 10px;">
+    {{ icon('users', 26) }} <span>User Roles &amp; Venue Management</span>
+  </h1>
+  <p class="text-muted" style="margin: 4px 0 0;">System administrator console for role elevation and venue registration.</p>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+      {{ icon('user', 18) }} <span>System Users &amp; Permissions</span>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>User</th><th>Bookings</th><th>Role Assignment</th></tr>
+        </thead>
+        <tbody>
+          {% for u in people %}
+            <tr>
+              <td>#{{ u.user_id }}</td>
+              <td>
+                <b>{{ u.name }}</b>
+                <div class="text-muted" style="font-size: 12px;">{{ u.email }}</div>
+              </td>
+              <td>{{ u.bookings }}</td>
+              <td>
+                <form method="post" action="/admin/role/{{ u.user_id }}" style="display: flex; gap: 6px;">
+                  <select name="role" style="padding: 4px 8px; font-size: 13px;">
+                    {% for ro in ['customer', 'organizer', 'admin'] %}
+                      <option value="{{ ro }}" {{ 'selected' if ro == u.role }}>{{ ro|capitalize }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-secondary btn-sm" type="submit">Update</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom: 20px;">
+      <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+        {{ icon('building', 18) }} <span>Add Partner Venue</span>
+      </h2>
+      <form method="post" action="/admin/venue" style="display: flex; flex-direction: column; gap: 12px;">
+        <div>
+          <label>Venue Name</label>
+          <input name="name" placeholder="e.g. Jio World Convention Centre" required>
+        </div>
+        <div>
+          <label>City</label>
+          <input name="city" placeholder="e.g. Mumbai" required>
+        </div>
+        <div>
+          <label>Seating / Hall Capacity</label>
+          <input name="capacity" type="number" placeholder="5000" required>
+        </div>
+        <button class="btn" type="submit" style="margin-top: 6px;">
+          {{ icon('plus', 16) }} Add Venue to MySQL
+        </button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+        {{ icon('building', 18) }} <span>Existing Registered Venues</span>
+      </h2>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        {% for v in venues %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #f8fafc; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+            <div>
+              <b style="font-size: 14px;">{{ v.venue_name }}</b>
+              <div class="text-muted" style="font-size: 12px;">{{ v.city }}</div>
+            </div>
+            <span class="badge" style="background: #e2e8f0; font-size: 12px;">Cap: {{ v.capacity }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

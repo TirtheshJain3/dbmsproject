@@ -1,0 +1,324 @@
+{% extends "base.html" %}{% block c %}
+<style>
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .kpi-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+  .kpi-badge.rev { background: linear-gradient(135deg, #10b981, #059669); }
+  .kpi-badge.tkt { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+  .kpi-badge.ord { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .kpi-badge.usr { background: linear-gradient(135deg, #ec4899, #db2777); }
+  .kpi-val {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .kpi-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .progress-bg {
+    background: #e2e8f0;
+    border-radius: 6px;
+    height: 8px;
+    width: 100%;
+    min-width: 80px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    background: var(--primary-gradient);
+    height: 100%;
+    border-radius: 6px;
+  }
+</style>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 style="font-size: 26px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 10px;">
+      {{ icon('dashboard', 26) }}
+      <span>{{ 'System Administrator' if role == 'admin' else 'Organizer' }} Dashboard</span>
+    </h1>
+    <p class="text-muted" style="margin: 4px 0 0; font-size: 14px;">
+      {{ 'System-wide metrics across all organizers, transactions, users, and audit logs.' if role == 'admin' else 'Showing performance telemetry and bookings for your assigned events.' }}
+    </p>
+  </div>
+  <div>
+    <a class="btn btn-sm" href="/manage">{{ icon('plus', 14) }} Create / Manage Events</a>
+  </div>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi-card">
+    <div class="kpi-badge rev">{{ icon('rupee', 24) }}</div>
+    <div>
+      <div class="kpi-title">Total Revenue</div>
+      <div class="kpi-val">Rs. {{ kpi.revenue }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-badge tkt">{{ icon('ticket', 24) }}</div>
+    <div>
+      <div class="kpi-title">Tickets Sold</div>
+      <div class="kpi-val">{{ kpi.tickets }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-badge ord">{{ icon('receipt', 24) }}</div>
+    <div>
+      <div class="kpi-title">Confirmed Bookings</div>
+      <div class="kpi-val">{{ kpi.bookings }}</div>
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-badge usr">{{ icon('users', 24) }}</div>
+    <div>
+      <div class="kpi-title">Active Customers</div>
+      <div class="kpi-val">{{ kpi.customers }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="two-col" style="margin-bottom: 24px;">
+  <div class="card">
+    <h2 style="font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+      {{ icon('activity', 18) }} <span>Sales &amp; Revenue per Event (MySQL)</span>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Status</th>
+            <th>Sold</th>
+            <th>Revenue</th>
+            <th>Share</th>
+            <th>Rating</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sales %}
+            <tr>
+              <td><b>{{ s.title }}</b></td>
+              <td><span class="badge {{ s.status }}">{{ s.status }}</span></td>
+              <td>{{ s.sold }}</td>
+              <td style="font-weight: 700;">Rs. {{ s.revenue }}</td>
+              <td style="width: 100px;">
+                <div class="progress-bg">
+                  <div class="progress-fill" style="width: {{ (s.revenue|float / mx * 100)|round }}%;"></div>
+                </div>
+              </td>
+              <td>
+                {% set r = ratings.get(s.event_id) %}
+                {% if r %}
+                  <span style="font-weight: 700; font-size: 13px;">{{ icon('star', 13) }} {{ r[0] }}</span>
+                {% else %}
+                  <span class="text-muted">-</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+      {{ icon('credit-card', 18) }} <span>Payments by Method</span>
+    </h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Method</th><th>Transactions</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+          {% for m in methods %}
+            <tr>
+              <td><b>{{ m.method }}</b></td>
+              <td>{{ m.n }}</td>
+              <td style="font-weight: 700; color: var(--success-text);">Rs. {{ m.total }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3" class="text-muted">No payments recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+  <h2 style="font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+    {{ icon('receipt', 18) }} <span>Recent Bookings Telemetry</span>
+  </h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Customer</th>
+          <th>Event</th>
+          <th>Ticket Type</th>
+          <th>Qty</th>
+          <th>Amount</th>
+          <th>Payment</th>
+          <th>Status</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in recent %}
+          <tr>
+            <td>#{{ b.booking_id }}</td>
+            <td>
+              <b>{{ b.name }}</b>
+              <div class="text-muted" style="font-size: 12px;">{{ b.email }}</div>
+            </td>
+            <td>{{ b.title }}</td>
+            <td>{{ b.type_name }}</td>
+            <td>{{ b.quantity }}</td>
+            <td style="font-weight: 700;">Rs. {{ b.total_amount }}</td>
+            <td><span class="badge {{ b.payment_status }}">{{ b.method }} &middot; {{ b.payment_status }}</span></td>
+            <td><span class="badge {{ b.status }}">{{ b.status }}</span></td>
+            <td class="text-muted" style="font-size: 12px;">
+              {{ b.booking_date.strftime('%d %b, %I:%M %p') if b.booking_date else '-' }}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="text-muted">No bookings recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if role == 'admin' %}
+  <div class="two-col" style="margin-bottom: 24px;">
+    <div class="card">
+      <h2 style="font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+        {{ icon('calendar', 18) }} <span>Quick Event Status Override (Admin Only)</span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Event Title</th><th>Change Status</th></tr>
+          </thead>
+          <tbody>
+            {% for s in sales %}
+              <tr>
+                <td><b>{{ s.title }}</b></td>
+                <td>
+                  <form method="post" action="/admin/status/{{ s.event_id }}" style="display: flex; gap: 8px;">
+                    <select name="status" style="padding: 5px 8px; font-size: 13px;">
+                      {% for st in ['upcoming', 'ongoing', 'completed', 'cancelled'] %}
+                        <option value="{{ st }}" {{ 'selected' if st == s.status }}>{{ st }}</option>
+                      {% endfor %}
+                    </select>
+                    <button class="btn btn-secondary btn-sm" type="submit">Save</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+        {{ icon('users', 18) }} <span>Top Customers (Spenders)</span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Customer</th><th>Orders</th><th>Total Spent</th></tr>
+          </thead>
+          <tbody>
+            {% for t in top %}
+              <tr>
+                <td><b>{{ t.name }}</b></td>
+                <td>{{ t.n }}</td>
+                <td style="font-weight: 700; color: var(--primary);">Rs. {{ t.spent }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="text-muted">No data available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h2 style="font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+        {{ icon('users', 18) }} <span>All Registered Users</span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Bookings</th></tr>
+          </thead>
+          <tbody>
+            {% for u in all_users %}
+              <tr>
+                <td>#{{ u.user_id }}</td>
+                <td><b>{{ u.name }}</b></td>
+                <td class="text-muted" style="font-size: 13px;">{{ u.email }}</td>
+                <td><span class="role-badge role-{{ u.role }}">{{ u.role }}</span></td>
+                <td>{{ u.bookings }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size: 17px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+        {{ icon('activity', 18) }} <span>MongoDB Audit Activity Stream</span>
+      </h2>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        {% for l in logs %}
+          <div style="padding: 10px 12px; background: #f8fafc; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+              <span class="badge" style="background: #e2e8f0; font-size: 11px;">{{ l.action or 'N/A' }}</span>
+              <span class="text-muted" style="font-size: 11px;">
+                {{ l.timestamp.strftime('%d %b, %H:%M') if l.timestamp else '-' }}
+              </span>
+            </div>
+            <div class="text-muted">User ID: {{ l.user_id or '-' }}</div>
+          </div>
+        {% else %}
+          <p class="text-muted">No activity logs recorded.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

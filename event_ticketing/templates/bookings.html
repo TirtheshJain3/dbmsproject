@@ -1,0 +1,106 @@
+{% extends "base.html" %}{% block c %}
+<h1 style="font-size: 26px; font-weight: 800; margin-bottom: 18px; display: flex; align-items: center; gap: 10px;">
+  {{ icon('ticket', 24) }} <span>My Bookings</span>
+</h1>
+
+{% if not me %}
+  <div class="card" style="text-align: center; padding: 40px 20px;">
+    {{ icon('user', 36) }}
+    <h3 style="margin: 12px 0 6px;">Sign in to view your tickets</h3>
+    <p class="text-muted" style="margin-bottom: 18px;">Please login or register to see your bookings, e-tickets, and live updates.</p>
+    <a class="btn" href="/login">{{ icon('login', 16) }} Login to Your Account</a>
+  </div>
+{% else %}
+  <div class="table-wrap" style="margin-bottom: 28px;">
+    <table>
+      <thead>
+        <tr>
+          <th>Booking #</th>
+          <th>Event Title</th>
+          <th>Ticket Type</th>
+          <th>Qty</th>
+          <th>Total</th>
+          <th>Booking Status</th>
+          <th>Payment</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td><b>#{{ r.booking_id }}</b></td>
+            <td>
+              <a href="/event/{{ r.event_id }}" style="font-weight: 600; color: var(--primary); text-decoration: none;">
+                {{ r.title }}
+              </a>
+              <div class="text-muted" style="font-size: 12px;">{{ r.event_date.strftime('%d %b %Y') if r.event_date else '' }}</div>
+            </td>
+            <td>{{ r.type_name }}</td>
+            <td>{{ r.quantity }}</td>
+            <td style="font-weight: 700;">Rs. {{ r.total_amount }}</td>
+            <td>
+              <span class="badge {{ r.status }}">{{ r.status }}</span>
+            </td>
+            <td>
+              <span class="badge {{ r.payment_status }}">
+                {{ r.method }} &middot; {{ r.payment_status }}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                {% if r.status == 'confirmed' %}
+                  {% if r.payment_status == 'success' %}
+                    <a class="btn btn-sm" href="/ticket/{{ r.booking_id }}">
+                      {{ icon('ticket', 13) }} E-Ticket
+                    </a>
+                  {% elif r.payment_status == 'pending' %}
+                    <a class="btn btn-sm" href="/pay/{{ r.booking_id }}">
+                      {{ icon('credit-card', 13) }} Pay Now
+                    </a>
+                  {% endif %}
+                  
+                  <form method="post" action="/cancel/{{ r.booking_id }}" onsubmit="return confirm('Cancel this booking and release seats?');">
+                    <button class="btn btn-danger btn-sm" type="submit">
+                      {{ icon('x-circle', 13) }} Cancel
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="text-muted" style="font-size: 13px;">Cancelled</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 32px; color: var(--text-muted);">
+              You have not made any bookings yet. Browse events and reserve your first ticket!
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+      {{ icon('bell', 18) }} <span>Notifications (MongoDB Feed)</span>
+    </h2>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      {% for n in notes %}
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #f8fafc; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            {{ icon('check-circle', 16) }}
+            <span style="font-size: 14px;">{{ n.message }}</span>
+          </div>
+          <span class="text-muted" style="font-size: 12px;">
+            {{ n.created_at.strftime('%d %b, %I:%M %p') if n.created_at else '' }}
+          </span>
+        </div>
+      {% else %}
+        <p class="text-muted" style="margin: 0; font-size: 13px;">No new alerts at this moment.</p>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

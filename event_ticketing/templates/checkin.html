@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% block c %}
+<div style="margin-bottom: 20px;">
+  <h1 style="font-size: 26px; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 10px;">
+    {{ icon('checkin', 26) }} <span>Ticket Check-In &amp; Entry Scanner</span>
+  </h1>
+  <p class="text-muted" style="margin: 4px 0 0;">Validate attendee e-tickets at the entrance. Enter ticket code or scan QR code.</p>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 14px;">Validate Ticket</h2>
+    
+    <form method="post" style="display: flex; flex-direction: column; gap: 14px;">
+      <div>
+        <label>Enter Ticket Code</label>
+        <input name="code" placeholder="e.g. EVT-00001-ABCD" required autofocus style="font-family: monospace; font-size: 16px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;">
+      </div>
+      <button class="btn" type="submit" style="height: 44px;">
+        {{ icon('checkin', 18) }} Verify &amp; Check In Attendee
+      </button>
+    </form>
+
+    {% if result %}
+      <div style="margin-top: 20px;" class="msg {{ result[0] }}">
+        {% if result[0] == 'ok' %}
+          {{ icon('check-circle', 22) }}
+        {% else %}
+          {{ icon('x-circle', 22) }}
+        {% endif %}
+        <div>
+          <b style="font-size: 15px; display: block;">{{ result[1] }}</b>
+          {% if result[2] %}
+            <div style="font-size: 13px; margin-top: 4px;">
+              <b>{{ result[2].name }}</b> &middot; {{ result[2].title }} &middot; {{ result[2].type_name }} (Qty: {{ result[2].quantity }})
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
+      {{ icon('clock', 18) }} <span>Recent Entry Check-Ins</span>
+    </h2>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      {% for r in recent %}
+        <div style="padding: 12px 14px; background: #f8fafc; border-radius: var(--radius-sm); border: 1px solid var(--border);">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <b style="font-size: 14px;">{{ r.name }}</b>
+            <span class="badge confirmed" style="font-size: 11px;">Checked In</span>
+          </div>
+          <div class="text-muted" style="font-size: 13px; margin: 2px 0;">{{ r.title }}</div>
+          <div style="font-size: 11px; font-family: monospace; color: var(--text-muted);">
+            {{ r.ticket_code }} &middot; {{ r.checked_in_at.strftime('%d %b, %I:%M %p') }}
+          </div>
+        </div>
+      {% else %}
+        <p class="text-muted">No attendees checked in yet today.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}{% block c %}
+<style>
+  .ticket-card {
+    max-width: 620px;
+    margin: 20px auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+  }
+  .ticket-header {
+    background: var(--primary-gradient);
+    color: #ffffff;
+    padding: 28px;
+    position: relative;
+  }
+  .ticket-tag {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    font-weight: 800;
+    opacity: 0.85;
+    text-transform: uppercase;
+  }
+  .ticket-title {
+    font-size: 24px;
+    font-weight: 800;
+    margin: 6px 0;
+  }
+  .ticket-meta {
+    font-size: 13px;
+    opacity: 0.9;
+  }
+  .ticket-body {
+    padding: 28px;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .ticket-qr {
+    width: 180px;
+    height: 180px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    background: #ffffff;
+  }
+  .ticket-info {
+    flex: 1;
+    min-width: 200px;
+  }
+  .info-group {
+    margin-bottom: 12px;
+  }
+  .info-group label {
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin: 0;
+  }
+  .info-group b {
+    font-size: 15px;
+    color: var(--text);
+  }
+  @media print {
+    header, footer, .no-print { display: none !important; }
+    body { background: #ffffff; }
+    .ticket-card { box-shadow: none; border: 1px solid #000; }
+  }
+</style>
+
+<div class="ticket-card">
+  <div class="ticket-header">
+    <div class="ticket-tag">Official E-Ticket &middot; EventHub</div>
+    <div class="ticket-title">{{ b.title }}</div>
+    <div class="ticket-meta">
+      {{ icon('clock', 14) }} {{ b.event_date.strftime('%d %b %Y, %I:%M %p') }} &middot;
+      {{ icon('map-pin', 14) }} {{ b.venue_name }}, {{ b.city }}
+    </div>
+  </div>
+
+  <div class="ticket-body">
+    <img class="ticket-qr" src="{{ qr }}" alt="Ticket QR">
+    
+    <div class="ticket-info">
+      <div class="info-group">
+        <label>Ticket Holder</label>
+        <b>{{ b.name }}</b>
+      </div>
+      
+      <div class="info-group">
+        <label>Pass Tier</label>
+        <b>{{ b.type_name }} &times; {{ b.quantity }}</b>
+      </div>
+
+      <div class="info-group">
+        <label>Ticket Authentication Code</label>
+        <b style="font-family: monospace; font-size: 16px; color: var(--primary);">{{ b.ticket_code }}</b>
+      </div>
+
+      <div>
+        {% if b.checked_in %}
+          <span class="badge refunded">{{ icon('check-circle', 12) }} Checked In (Used)</span>
+        {% else %}
+          <span class="badge confirmed">{{ icon('check-circle', 12) }} Valid for Admission</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="no-print" style="text-align: center; margin-top: 20px; display: flex; justify-content: center; gap: 10px;">
+  <button class="btn" onclick="window.print()">
+    {{ icon('printer', 16) }} Print or Save as PDF
+  </button>
+  <a class="btn btn-secondary" href="/bookings">
+    My Bookings List
+  </a>
+</div>
+{% endblock %}

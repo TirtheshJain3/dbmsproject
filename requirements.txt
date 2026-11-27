@@ -1,0 +1,5 @@
+flask>=3.0.0
+mysql-connector-python>=9.0.0
+pymongo>=4.8.0
+segno>=1.6.0
+markupsafe>=2.1.5
